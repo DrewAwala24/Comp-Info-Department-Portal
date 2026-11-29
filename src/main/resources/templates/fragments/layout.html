@@ -107,8 +107,17 @@
     <a th:href="@{/practicals}" class="sidebar-link" th:classappend="${activePage == 'practicals'} ? 'active'">
         <th:block th:replace="~{fragments/icons :: icon('icofont-award')}" /> <span>CDACC Practicals (PoE)</span>
     </a>
+    <a th:href="@{/labs}" class="sidebar-link" th:classappend="${activePage == 'labs'} ? 'active'">
+        <th:block th:replace="~{fragments/icons :: icon('icofont-network')}" /> <span>Lab Occupancy Board</span>
+    </a>
     <a th:href="@{/labs/tickets}" class="sidebar-link" th:classappend="${activePage == 'lab-tickets'} ? 'active'">
         <th:block th:replace="~{fragments/icons :: icon('icofont-computer')}" /> <span>Lab Issue Tracker</span>
+    </a>
+    <a th:href="@{/supervision}" class="sidebar-link" th:classappend="${activePage == 'supervision'} ? 'active'">
+        <th:block th:replace="~{fragments/icons :: icon('icofont-clock-time')}" /> <span>Office Hours &amp; Supervision</span>
+    </a>
+    <a th:href="@{/tech-hub}" class="sidebar-link" th:classappend="${activePage == 'tech-hub'} ? 'active'">
+        <th:block th:replace="~{fragments/icons :: icon('icofont-education')}" /> <span>Tech Hub &amp; Opportunities</span>
     </a>
 
     <div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="nav-section">Scheduling &amp; Messaging</div>

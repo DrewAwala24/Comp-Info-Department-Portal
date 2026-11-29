@@ -1,5 +1,6 @@
 package com.department.portal.controller;
 
+import com.department.portal.model.AlertType;
 import com.department.portal.model.Role;
 import com.department.portal.model.Timetable;
 import com.department.portal.model.User;
@@ -24,6 +25,8 @@ public class ViewController {
     private final StudyMaterialService materialService;
     private final PracticalService practicalService;
     private final LabTicketService labTicketService;
+    private final UrgentAlertService urgentAlertService;
+    private final ComputerLabService computerLabService;
 
     public ViewController(CourseService courseService,
                           TimetableService timetableService,
@@ -32,7 +35,9 @@ public class ViewController {
                           UnitService unitService,
                           StudyMaterialService materialService,
                           PracticalService practicalService,
-                          LabTicketService labTicketService) {
+                          LabTicketService labTicketService,
+                          UrgentAlertService urgentAlertService,
+                          ComputerLabService computerLabService) {
         this.courseService = courseService;
         this.timetableService = timetableService;
         this.userService = userService;
@@ -41,6 +46,8 @@ public class ViewController {
         this.materialService = materialService;
         this.practicalService = practicalService;
         this.labTicketService = labTicketService;
+        this.urgentAlertService = urgentAlertService;
+        this.computerLabService = computerLabService;
     }
 
     @GetMapping("/")
@@ -90,6 +97,15 @@ public class ViewController {
         if (currentUser == null) {
             return "redirect:/login";
         }
+
+        boolean canPostAlert = currentUser.getRole() == Role.ADMIN
+                || currentUser.getRole() == Role.LECTURER
+                || currentUser.isClassRep();
+        model.addAttribute("activeAlerts", urgentAlertService.getActiveAlertsForUser(currentUser));
+        model.addAttribute("labStatuses", computerLabService.getAllLabsWithLiveStatus());
+        model.addAttribute("canPostAlert", canPostAlert);
+        model.addAttribute("alertTypes", AlertType.values());
+        model.addAttribute("allCourses", courseService.getAllCourses());
 
         if (currentUser.getRole() == Role.STUDENT) {
             if (currentUser.getCourse() != null) {

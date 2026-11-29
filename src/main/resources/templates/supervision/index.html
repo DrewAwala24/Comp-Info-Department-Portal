@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Office Hours & Project Supervision')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('Office Hours & Supervision Queue')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Lecturer / Admin: Publish Consultation Slot -->
+            <div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-clock-time')}" />
+                        <span class="ms-1">Publish Office Hours / Supervision Slot</span>
+                    </h3>
+                </div>
+                <div class="p-3">
+                    <form th:action="@{/supervision/slots}" method="post" class="row g-2 align-items-end">
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Day of Week</label>
+                            <select name="dayOfWeek" class="form-select form-select-sm">
+                                <option value="">Specific Date</option>
+                                <option th:each="d : ${daysOfWeek}" th:value="${d.name()}" th:text="${d.name()}">MONDAY</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Or Date</label>
+                            <input type="date" name="slotDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Start Time</label>
+                            <input type="time" name="startTime" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">End Time</label>
+                            <input type="time" name="endTime" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Venue</label>
+                            <input type="text" name="venue" class="form-control form-control-sm" placeholder="Staffroom Desk 3" required>
+                        </div>
+                        <div class="col-md-2 d-flex gap-1">
+                            <input type="number" name="slotDurationMinutes" value="15" min="10" max="60"
+                                   class="form-control form-control-sm" title="Minutes per session">
+                            <button type="submit" class="btn btn-maroon btn-sm text-nowrap">Add Slot</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Available Consultation Slots -->
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-ui-calendar')}" />
+                        <span class="ms-1">Available Supervision &amp; Office Hour Slots</span>
+                    </h3>
+                </div>
+                <div class="table-responsive" th:if="${slots != null and !#lists.isEmpty(slots)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Lecturer</th>
+                            <th>Schedule</th>
+                            <th>Time</th>
+                            <th>Venue</th>
+                            <th>Duration</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="slot : ${slots}">
+                            <td class="fw-semibold" th:text="${slot.lecturer.fullName}">Lecturer</td>
+                            <td>
+                                <span th:if="${slot.dayOfWeek != null}" class="badge-code" th:text="${slot.dayOfWeek}">WEDNESDAY</span>
+                                <span th:if="${slot.slotDate != null}" class="small text-muted ms-1" th:text="${slot.slotDate}">2026-12-01</span>
+                            </td>
+                            <td th:text="${slot.startTime + ' – ' + slot.endTime}">10:00 – 12:00</td>
+                            <td th:text="${slot.venue}">Staffroom Desk 3</td>
+                            <td th:text="${slot.slotDurationMinutes + ' mins'}">15 mins</td>
+                            <td>
+                                <button sec:authorize="hasRole('STUDENT')" type="button"
+                                        class="btn btn-maroon btn-sm"
+                                        data-bs-toggle="modal"
+                                        th:data-bs-target="${'#bookModal-' + slot.id}">
+                                    Book Slot
+                                </button>
+                                <form sec:authorize="hasAnyRole('ADMIN','LECTURER')"
+                                      th:if="${currentUser.role.name() == 'ADMIN' or slot.lecturer.id == currentUser.id}"
+                                      th:action="@{/supervision/slots/{id}/deactivate(id=${slot.id})}"
+                                      method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${slots == null or #lists.isEmpty(slots)}" class="empty-state">
+                    <th:block th:replace="~{fragments/icons :: icon('icofont-clock-time')}" />
+                    <div>No consultation slots published yet.</div>
+                </div>
+            </div>
+
+            <!-- Student Booking Modals -->
+            <div sec:authorize="hasRole('STUDENT')" th:each="slot : ${slots}"
+                 class="modal fade" th:id="${'bookModal-' + slot.id}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form th:action="@{/supervision/book}" method="post" class="modal-content">
+                        <input type="hidden" name="slotId" th:value="${slot.id}">
+                        <div class="modal-header" style="background:var(--primary); color:#fff;">
+                            <h5 class="modal-title fw-bold">Book Supervision with <span th:text="${slot.lecturer.fullName}">Lecturer</span></h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="small text-muted mb-3">
+                                <strong th:text="${slot.dayOfWeek != null ? slot.dayOfWeek : slot.slotDate}">Day</strong> &middot;
+                                <span th:text="${slot.startTime + ' – ' + slot.endTime}">Time</span> &middot;
+                                <span th:text="${slot.venue}">Venue</span>
+                            </p>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Project Title</label>
+                                <input type="text" name="projectTitle" class="form-control" required
+                                       placeholder="e.g. Smart Attendance System for Kitale Poly">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Milestone Stage</label>
+                                <select name="milestoneStage" class="form-select" required>
+                                    <option th:each="m : ${milestones}" th:value="${m}" th:text="${m.label}">Proposal</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold">Agenda / Questions</label>
+                                <textarea name="agendaNotes" rows="3" class="form-control"
+                                          placeholder="What would you like reviewed during this session?"></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-maroon">Confirm Booking</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Student: My Bookings -->
+            <div sec:authorize="hasRole('STUDENT')" class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">My Supervision Queue Bookings</h3>
+                </div>
+                <div class="table-responsive" th:if="${myBookings != null and !#lists.isEmpty(myBookings)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr><th>Supervisor</th><th>Project Title</th><th>Milestone</th><th>Schedule</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="b : ${myBookings}">
+                            <td class="fw-semibold" th:text="${b.slot.lecturer.fullName}">Supervisor</td>
+                            <td th:text="${b.projectTitle}">Project</td>
+                            <td><span class="badge-code" th:text="${b.milestoneStage.label}">Proposal</span></td>
+                            <td class="small" th:text="${(b.slot.dayOfWeek != null ? b.slot.dayOfWeek : b.slot.slotDate) + ' · ' + b.slot.startTime}">Time</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${b.status.name() == 'BOOKED'} ? 'bg-primary' : (${b.status.name() == 'COMPLETED'} ? 'bg-success' : 'bg-secondary')"
+                                      th:text="${b.status.label}">Booked</span>
+                            </td>
+                            <td>
+                                <form th:if="${b.status.name() == 'BOOKED'}"
+                                      th:action="@{/supervision/bookings/{id}/status(id=${b.id})}" method="post">
+                                    <input type="hidden" name="status" value="CANCELLED">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${myBookings == null or #lists.isEmpty(myBookings)}" class="empty-state">
+                    <div>You have no supervision bookings yet.</div>
+                </div>
+            </div>
+
+            <!-- Lecturer / Admin: Incoming Student Bookings -->
+            <div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">Student Supervision Queue</h3>
+                </div>
+                <div class="table-responsive" th:if="${lecturerBookings != null and !#lists.isEmpty(lecturerBookings)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr><th>Student</th><th>Project</th><th>Milestone</th><th>Agenda</th><th>Status</th><th>Update</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="b : ${lecturerBookings}">
+                            <td>
+                                <div class="fw-semibold" th:text="${b.student.fullName}">Student</div>
+                                <div class="small text-muted" th:text="${b.student.admissionNumber}">ADM</div>
+                            </td>
+                            <td th:text="${b.projectTitle}">Project</td>
+                            <td><span class="badge-code" th:text="${b.milestoneStage.label}">Proposal</span></td>
+                            <td class="small text-muted" th:text="${b.agendaNotes}">Notes</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${b.status.name() == 'BOOKED'} ? 'bg-primary' : (${b.status.name() == 'COMPLETED'} ? 'bg-success' : 'bg-secondary')"
+                                      th:text="${b.status.label}">Booked</span>
+                            </td>
+                            <td class="d-flex gap-1">
+                                <form th:if="${b.status.name() == 'BOOKED'}"
+                                      th:action="@{/supervision/bookings/{id}/status(id=${b.id})}" method="post">
+                                    <input type="hidden" name="status" value="COMPLETED">
+                                    <button type="submit" class="btn btn-success btn-sm">Complete</button>
+                                </form>
+                                <form th:if="${b.status.name() == 'BOOKED'}"
+                                      th:action="@{/supervision/bookings/{id}/status(id=${b.id})}" method="post">
+                                    <input type="hidden" name="status" value="CANCELLED">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${lecturerBookings == null or #lists.isEmpty(lecturerBookings)}" class="empty-state">
+                    <div>No student bookings in the queue yet.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Lab Occupancy & Readiness')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('Computer Labs & Readiness')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Header & Action Bar -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" style="color:var(--primary);">Live Computer Lab Occupancy Board</h2>
+                    <p class="text-muted small mb-0">
+                        Real-time status computed against departmental timetable &middot;
+                        <span class="fw-semibold" th:text="${eatTimeFormatted}">Mon, 10:00 EAT</span>
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/labs/tickets}" class="btn btn-outline-maroon btn-sm">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-warning-alt')}" />
+                        <span class="ms-1">All Lab Tickets</span>
+                    </a>
+                    <button th:if="${canReport}" type="button" class="btn btn-maroon btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#reportLabIssueModal">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-plus-circle')}" />
+                        <span class="ms-1">Report Lab Fault</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Lab Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6 col-xl-3" th:each="entry : ${labStatuses}">
+                    <div class="dash-card h-100 mb-0">
+                        <div class="dash-card-header">
+                            <span class="fw-bold" th:text="${entry.lab().name}">Software Lab 1</span>
+                            <span th:if="${entry.inSession()}" class="badge bg-danger">IN SESSION</span>
+                            <span th:unless="${entry.inSession()}" class="badge bg-success">FREE FOR SELF-PRACTICE</span>
+                        </div>
+                        <div class="p-3">
+                            <div class="small text-muted mb-2">
+                                <strong>Capacity:</strong> <span th:text="${entry.lab().capacity} + ' PCs'">40 PCs</span>
+                            </div>
+                            <div th:if="${entry.inSession()}" class="p-2 rounded mb-2" style="background:#FFF5F5; border-left:3px solid #dc3545;">
+                                <div class="small fw-semibold text-danger" th:text="${entry.getActiveUnitLabel()}">DCS 2401</div>
+                                <div class="small text-muted" th:if="${entry.activeSession().course != null}">
+                                    Cohort: <span th:text="${entry.activeSession().course.courseCode}">DCS241</span>
+                                </div>
+                                <div class="small text-muted">
+                                    Ends at <span class="fw-semibold" th:text="${entry.activeSession().endTime}">12:00</span>
+                                </div>
+                            </div>
+                            <div th:unless="${entry.inSession()}" class="p-2 rounded mb-2" style="background:#F0FDF4; border-left:3px solid #16a34a;">
+                                <div class="small fw-semibold text-success">Available for Trainee Practice</div>
+                                <div class="small text-muted" th:if="${entry.nextSession() != null}">
+                                    Next class at <span class="fw-semibold" th:text="${entry.nextSession().startTime}">14:00</span>
+                                    (<span th:text="${entry.nextSession().course != null ? entry.nextSession().course.courseCode : ''}">DCS</span>)
+                                </div>
+                                <div class="small text-muted" th:if="${entry.nextSession() == null}">
+                                    No more scheduled classes today
+                                </div>
+                            </div>
+                            <div class="small text-muted" th:if="${entry.lab().softwareSummary != null}">
+                                <strong>Stack:</strong> <span th:text="${entry.lab().softwareSummary}">IntelliJ, VS Code</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lab Hardware/Software Fault Tickets -->
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-computer')}" />
+                        <span class="ms-1">Lab Hardware &amp; Software Faults</span>
+                    </h3>
+                </div>
+                <div class="table-responsive" th:if="${tickets != null and !#lists.isEmpty(tickets)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Lab</th>
+                            <th>PC / Node</th>
+                            <th>Type</th>
+                            <th>Issue</th>
+                            <th>Reported By</th>
+                            <th>Status</th>
+                            <th sec:authorize="hasAnyRole('ADMIN','LECTURER')">Update</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t : ${tickets}">
+                            <td class="fw-semibold" th:text="${t.venue}">Software Lab 1</td>
+                            <td>
+                                <span th:if="${t.workstationLabel != null}" class="badge-code" th:text="${t.workstationLabel}">PC-14</span>
+                                <span th:if="${t.workstationLabel == null}" class="text-muted small">—</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border"
+                                      th:text="${t.issueType != null ? t.issueType.label : 'Hardware'}">Hardware</span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${t.title}">No network</div>
+                                <div class="small text-muted" th:text="${t.description}">Details</div>
+                                <div class="small text-success mt-1" th:if="${t.resolutionNotes != null and !t.resolutionNotes.isBlank()}">
+                                    <strong>Resolution:</strong> <span th:text="${t.resolutionNotes}">Fixed</span>
+                                </div>
+                            </td>
+                            <td class="small" th:text="${t.reportedBy != null ? t.reportedBy.fullName : '—'}">Rep</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${t.status.name() == 'OPEN'} ? 'bg-danger' : (${t.status.name() == 'IN_PROGRESS'} ? 'bg-warning text-dark' : 'bg-success')"
+                                      th:text="${t.status.displayName}">Open</span>
+                            </td>
+                            <td sec:authorize="hasAnyRole('ADMIN','LECTURER')">
+                                <form th:action="@{/labs/ticket/{id}/status(id=${t.id})}" method="post" class="d-flex gap-1 align-items-center">
+                                    <select name="status" class="form-select form-select-sm" style="width:auto;">
+                                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.displayName}"
+                                                th:selected="${s == t.status}">Status</option>
+                                    </select>
+                                    <input type="text" name="resolutionNotes" class="form-control form-control-sm"
+                                           placeholder="Notes" th:value="${t.resolutionNotes}" style="max-width:130px;">
+                                    <button type="submit" class="btn btn-maroon btn-sm">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${tickets == null or #lists.isEmpty(tickets)}" class="empty-state">
+                    <th:block th:replace="~{fragments/icons :: icon('icofont-check-circled')}" />
+                    <div>All lab workstations are healthy. No fault tickets logged.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Report Lab Issue Modal -->
+<div th:if="${canReport}" class="modal fade" id="reportLabIssueModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form th:action="@{/labs/report}" method="post" class="modal-content">
+            <div class="modal-header" style="background:var(--primary); color:#fff;">
+                <h5 class="modal-title fw-bold">Report Computer Lab Fault</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold small">Computer Lab</label>
+                        <select name="venue" class="form-select" required>
+                            <option th:each="entry : ${labStatuses}" th:value="${entry.lab().name}"
+                                    th:text="${entry.lab().name}">Software Lab 1</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small">Workstation Label</label>
+                        <input type="text" name="workstationLabel" class="form-control" placeholder="e.g. PC-14">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Issue Type</label>
+                    <select name="issueType" class="form-select" required>
+                        <option th:each="it : ${issueTypes}" th:value="${it}" th:text="${it.label}">Hardware</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Issue Summary</label>
+                    <input type="text" name="title" class="form-control" placeholder="e.g. Missing RJ45 / No display" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label fw-semibold small">Detailed Description</label>
+                    <textarea name="description" rows="3" class="form-control" required
+                              placeholder="Describe the fault so the Lab Technician can resolve it quickly..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-maroon">Submit Ticket</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

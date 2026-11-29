@@ -1,5 +1,6 @@
 package com.department.portal.service;
 
+import com.department.portal.model.IssueType;
 import com.department.portal.model.LabTicket;
 import com.department.portal.model.TicketStatus;
 import com.department.portal.model.User;
@@ -30,10 +31,18 @@ public class LabTicketService {
 
     @Transactional
     public LabTicket createTicket(String venue, String title, String description, User reporter) {
+        return createTicket(venue, title, description, null, IssueType.HARDWARE, reporter);
+    }
+
+    @Transactional
+    public LabTicket createTicket(String venue, String title, String description,
+                                  String workstationLabel, IssueType issueType, User reporter) {
         LabTicket ticket = LabTicket.builder()
                 .venue(venue)
                 .title(title.trim())
                 .description(description.trim())
+                .workstationLabel(workstationLabel != null && !workstationLabel.isBlank() ? workstationLabel.trim() : null)
+                .issueType(issueType != null ? issueType : IssueType.HARDWARE)
                 .status(TicketStatus.OPEN)
                 .reportedBy(reporter)
                 .build();

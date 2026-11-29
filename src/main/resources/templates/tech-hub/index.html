@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Departmental Tech Hub & Opportunities')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('Tech Hub & Project Showcase')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Header & Staff Actions -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" style="color:var(--primary);">Computing &amp; Informatics Tech Hub</h2>
+                    <p class="text-muted small mb-0">Industrial attachments, hackathons, workshops, and graduating capstone projects.</p>
+                </div>
+                <div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="d-flex gap-2">
+                    <button type="button" class="btn btn-maroon btn-sm" data-bs-toggle="modal" data-bs-target="#newOpportunityModal">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-plus-circle')}" />
+                        <span class="ms-1">Post Opportunity</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-maroon btn-sm" data-bs-toggle="modal" data-bs-target="#newArchiveModal">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-award')}" />
+                        <span class="ms-1">Add Capstone Project</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <ul class="nav nav-pills mb-4 gap-2">
+                <li class="nav-item">
+                    <a class="btn-outline-maroon" th:classappend="${activeTab == 'attachments'} ? ' active'"
+                       th:href="@{/tech-hub(tab='attachments')}">
+                        Industrial Attachments (<span th:text="${#lists.size(attachments)}">0</span>)
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="btn-outline-maroon" th:classappend="${activeTab == 'hackathons'} ? ' active'"
+                       th:href="@{/tech-hub(tab='hackathons')}">
+                        Hackathons &amp; Workshops (<span th:text="${#lists.size(hackathons) + #lists.size(workshops)}">0</span>)
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="btn-outline-maroon" th:classappend="${activeTab == 'archives'} ? ' active'"
+                       th:href="@{/tech-hub(tab='archives')}">
+                        Capstone Showcase (<span th:text="${#lists.size(archives)}">0</span>)
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Tab 1: Industrial Attachments -->
+            <div th:if="${activeTab == 'attachments'}" class="row g-3">
+                <div class="col-md-6" th:each="opp : ${attachments}">
+                    <div class="dash-card h-100 mb-0">
+                        <div class="dash-card-header">
+                            <span class="fw-bold" th:text="${opp.title}">IT Attachment</span>
+                            <span class="badge bg-info text-dark" th:text="${opp.organization}">Org</span>
+                        </div>
+                        <div class="p-3">
+                            <p class="small text-muted mb-2" th:text="${opp.description}">Details</p>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <span class="small text-muted" th:if="${opp.deadline != null}">
+                                    Deadline: <strong th:text="${opp.deadline}">2026-12-30</strong>
+                                </span>
+                                <div class="d-flex gap-2">
+                                    <a th:if="${opp.applicationLink != null}" th:href="${opp.applicationLink}" target="_blank"
+                                       rel="noopener" class="btn btn-maroon btn-sm">Apply Now</a>
+                                    <form sec:authorize="hasAnyRole('ADMIN','LECTURER')"
+                                          th:action="@{/tech-hub/opportunities/{id}/delete(id=${opp.id})}" method="post">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(attachments)}" class="col-12">
+                    <div class="dash-card empty-state">No industrial attachment openings posted yet.</div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Hackathons & Workshops -->
+            <div th:if="${activeTab == 'hackathons'}" class="row g-3">
+                <div class="col-md-6" th:each="opp : ${hackathons}">
+                    <div class="dash-card h-100 mb-0">
+                        <div class="dash-card-header">
+                            <span class="fw-bold" th:text="${opp.title}">Hackathon</span>
+                            <span class="badge bg-warning text-dark">Hackathon</span>
+                        </div>
+                        <div class="p-3">
+                            <div class="small fw-semibold mb-1" th:text="${opp.organization}">Org</div>
+                            <p class="small text-muted mb-2" th:text="${opp.description}">Desc</p>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <span class="small text-muted" th:if="${opp.deadline != null}">
+                                    Deadline: <strong th:text="${opp.deadline}">Date</strong>
+                                </span>
+                                <div class="d-flex gap-2">
+                                    <a th:if="${opp.applicationLink != null}" th:href="${opp.applicationLink}" target="_blank"
+                                       rel="noopener" class="btn btn-maroon btn-sm">Register</a>
+                                    <form sec:authorize="hasAnyRole('ADMIN','LECTURER')"
+                                          th:action="@{/tech-hub/opportunities/{id}/delete(id=${opp.id})}" method="post">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6" th:each="opp : ${workshops}">
+                    <div class="dash-card h-100 mb-0">
+                        <div class="dash-card-header">
+                            <span class="fw-bold" th:text="${opp.title}">Workshop</span>
+                            <span class="badge bg-success">Tech Workshop</span>
+                        </div>
+                        <div class="p-3">
+                            <div class="small fw-semibold mb-1" th:text="${opp.organization}">Org</div>
+                            <p class="small text-muted mb-2" th:text="${opp.description}">Desc</p>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <span class="small text-muted" th:if="${opp.deadline != null}">
+                                    Date/Deadline: <strong th:text="${opp.deadline}">Date</strong>
+                                </span>
+                                <div class="d-flex gap-2">
+                                    <a th:if="${opp.applicationLink != null}" th:href="${opp.applicationLink}" target="_blank"
+                                       rel="noopener" class="btn btn-maroon btn-sm">Details</a>
+                                    <form sec:authorize="hasAnyRole('ADMIN','LECTURER')"
+                                          th:action="@{/tech-hub/opportunities/{id}/delete(id=${opp.id})}" method="post">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(hackathons) and #lists.isEmpty(workshops)}" class="col-12">
+                    <div class="dash-card empty-state">No hackathons or workshops listed yet.</div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Capstone Project Showcase -->
+            <div th:if="${activeTab == 'archives'}" class="row g-3">
+                <div class="col-md-6" th:each="proj : ${archives}">
+                    <div class="dash-card h-100 mb-0">
+                        <div class="dash-card-header">
+                            <span class="fw-bold" th:text="${proj.projectTitle}">Project Title</span>
+                            <span class="badge-code" th:text="${proj.completionYear}">2026</span>
+                        </div>
+                        <div class="p-3">
+                            <div class="small mb-1">
+                                <strong>Trainee(s):</strong> <span th:text="${proj.studentNames}">Students</span>
+                                <span th:if="${proj.cohortCode != null}" class="badge bg-light text-dark border ms-1" th:text="${proj.cohortCode}">DCS-24S</span>
+                            </div>
+                            <div class="small text-muted mb-2" th:if="${proj.techStack != null}">
+                                <strong>Tech Stack:</strong> <span th:text="${proj.techStack}">Spring Boot, PostgreSQL</span>
+                            </div>
+                            <p class="small text-muted mb-3" th:text="${proj.abstractSummary}">Summary</p>
+                            <div class="d-flex gap-2">
+                                <a th:if="${proj.githubOrDemoUrl != null}" th:href="${proj.githubOrDemoUrl}" target="_blank"
+                                   rel="noopener" class="btn btn-outline-maroon btn-sm">View Repo / Demo</a>
+                                <form sec:authorize="hasAnyRole('ADMIN','LECTURER')"
+                                      th:action="@{/tech-hub/archives/{id}/delete(id=${proj.id})}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(archives)}" class="col-12">
+                    <div class="dash-card empty-state">No capstone projects archived yet.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Post Opportunity Modal -->
+<div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="modal fade" id="newOpportunityModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form th:action="@{/tech-hub/opportunities}" method="post" class="modal-content">
+            <div class="modal-header" style="background:var(--primary); color:#fff;">
+                <h5 class="modal-title fw-bold">Post Tech Opportunity</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Title</label>
+                    <input type="text" name="title" class="form-control" required placeholder="e.g. Safaricom Industrial Attachment Intake">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Category</label>
+                        <select name="category" class="form-select" required>
+                            <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.label}">Category</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Organization</label>
+                        <input type="text" name="organization" class="form-control" required placeholder="e.g. Safaricom PLC">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Application / Registration Link</label>
+                    <input type="url" name="applicationLink" class="form-control" placeholder="https://...">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Deadline</label>
+                    <input type="date" name="deadline" class="form-control">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Description &amp; Requirements</label>
+                    <textarea name="description" rows="3" class="form-control"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-maroon">Publish</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add Capstone Project Modal -->
+<div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="modal fade" id="newArchiveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form th:action="@{/tech-hub/archives}" method="post" class="modal-content">
+            <div class="modal-header" style="background:var(--primary); color:#fff;">
+                <h5 class="modal-title fw-bold">Archive Capstone Project</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Project Title</label>
+                    <input type="text" name="projectTitle" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Student Name(s)</label>
+                    <input type="text" name="studentNames" class="form-control" required placeholder="e.g. Jane Doe, John Kamau">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Cohort</label>
+                        <input type="text" name="cohortCode" class="form-control" placeholder="DCS-24S">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">TVET Level</label>
+                        <input type="text" name="tvetLevel" class="form-control" placeholder="Level 6">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Year</label>
+                        <input type="number" name="completionYear" class="form-control" value="2026" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tech Stack</label>
+                    <input type="text" name="techStack" class="form-control" placeholder="Java, Spring Boot, PostgreSQL">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">GitHub / Demo URL</label>
+                    <input type="url" name="githubOrDemoUrl" class="form-control" placeholder="https://github.com/...">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Abstract Summary</label>
+                    <textarea name="abstractSummary" rows="3" class="form-control"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-maroon">Save to Showcase</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

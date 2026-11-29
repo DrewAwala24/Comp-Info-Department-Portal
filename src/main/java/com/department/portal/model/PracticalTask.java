@@ -22,6 +22,13 @@ public class PracticalTask {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "task_type", nullable = false, length = 30)
+    private PracticalTaskType taskType = PracticalTaskType.LAB_SHEET;
+
+    @Column(columnDefinition = "TEXT")
+    private String instructions;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "unit_id", nullable = false)
     @NotNull(message = "Unit is required")
@@ -67,6 +74,12 @@ public class PracticalTask {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
 
+    public PracticalTaskType getTaskType() { return taskType; }
+    public void setTaskType(PracticalTaskType taskType) { this.taskType = taskType; }
+
+    public String getInstructions() { return instructions; }
+    public void setInstructions(String instructions) { this.instructions = instructions; }
+
     public Unit getUnit() { return unit; }
     public void setUnit(Unit unit) { this.unit = unit; }
 
@@ -85,6 +98,8 @@ public class PracticalTask {
         private Long id;
         private String title;
         private String description;
+        private PracticalTaskType taskType = PracticalTaskType.LAB_SHEET;
+        private String instructions;
         private Unit unit;
         private User createdBy;
         private LocalDate dueDate;
@@ -93,12 +108,17 @@ public class PracticalTask {
         public Builder id(Long id) { this.id = id; return this; }
         public Builder title(String title) { this.title = title; return this; }
         public Builder description(String description) { this.description = description; return this; }
+        public Builder taskType(PracticalTaskType taskType) { this.taskType = taskType; return this; }
+        public Builder instructions(String instructions) { this.instructions = instructions; return this; }
         public Builder unit(Unit unit) { this.unit = unit; return this; }
         public Builder createdBy(User createdBy) { this.createdBy = createdBy; return this; }
         public Builder dueDate(LocalDate dueDate) { this.dueDate = dueDate; return this; }
         public Builder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
         public PracticalTask build() {
-            return new PracticalTask(id, title, description, unit, createdBy, dueDate, createdAt);
+            PracticalTask task = new PracticalTask(id, title, description, unit, createdBy, dueDate, createdAt);
+            task.setTaskType(taskType != null ? taskType : PracticalTaskType.LAB_SHEET);
+            task.setInstructions(instructions);
+            return task;
         }
     }
 }

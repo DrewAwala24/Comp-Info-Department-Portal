@@ -36,6 +36,13 @@ public class LabTicket {
     @Column(name = "resolution_notes", columnDefinition = "TEXT")
     private String resolutionNotes;
 
+    @Column(name = "workstation_label", length = 20)
+    private String workstationLabel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "issue_type", length = 20)
+    private IssueType issueType = IssueType.HARDWARE;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -91,6 +98,12 @@ public class LabTicket {
     public String getResolutionNotes() { return resolutionNotes; }
     public void setResolutionNotes(String resolutionNotes) { this.resolutionNotes = resolutionNotes; }
 
+    public String getWorkstationLabel() { return workstationLabel; }
+    public void setWorkstationLabel(String workstationLabel) { this.workstationLabel = workstationLabel; }
+
+    public IssueType getIssueType() { return issueType; }
+    public void setIssueType(IssueType issueType) { this.issueType = issueType; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
@@ -107,6 +120,8 @@ public class LabTicket {
         private TicketStatus status = TicketStatus.OPEN;
         private User reportedBy;
         private String resolutionNotes;
+        private String workstationLabel;
+        private IssueType issueType = IssueType.HARDWARE;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
 
@@ -117,10 +132,15 @@ public class LabTicket {
         public Builder status(TicketStatus status) { this.status = status; return this; }
         public Builder reportedBy(User reportedBy) { this.reportedBy = reportedBy; return this; }
         public Builder resolutionNotes(String resolutionNotes) { this.resolutionNotes = resolutionNotes; return this; }
+        public Builder workstationLabel(String workstationLabel) { this.workstationLabel = workstationLabel; return this; }
+        public Builder issueType(IssueType issueType) { this.issueType = issueType; return this; }
         public Builder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
         public Builder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
         public LabTicket build() {
-            return new LabTicket(id, venue, title, description, status, reportedBy, resolutionNotes, createdAt, updatedAt);
+            LabTicket ticket = new LabTicket(id, venue, title, description, status, reportedBy, resolutionNotes, createdAt, updatedAt);
+            ticket.setWorkstationLabel(workstationLabel);
+            ticket.setIssueType(issueType);
+            return ticket;
         }
     }
 }

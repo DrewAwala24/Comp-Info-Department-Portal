@@ -71,10 +71,15 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/timetables/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET,    "/api/timetables/**").hasAnyRole("ADMIN", "LECTURER", "STUDENT")
 
-                // Study materials & Practical PoE & Lab tickets
+                // Study materials & Practical PoE & Lab tickets & Lab Board
                 .requestMatchers("/materials/upload", "/materials/*/delete").hasAnyRole("ADMIN", "LECTURER")
                 .requestMatchers("/practicals/tasks/**", "/practicals/submissions/*/grade").hasAnyRole("ADMIN", "LECTURER")
-                .requestMatchers("/labs/tickets/*/status").hasAnyRole("ADMIN", "LECTURER")
+                .requestMatchers("/labs/tickets/*/status", "/labs/ticket/*/status").hasAnyRole("ADMIN", "LECTURER")
+                .requestMatchers("/labs/**", "/supervision/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/supervision/slots/**").hasAnyRole("ADMIN", "LECTURER")
+                .requestMatchers(HttpMethod.POST, "/tech-hub/**").hasAnyRole("ADMIN", "LECTURER")
+                .requestMatchers("/tech-hub/**").authenticated()
+                .requestMatchers("/alerts/**").authenticated()
 
                 // Announcement publishing & Direct Departmental Messaging
                 .requestMatchers(HttpMethod.POST, "/announcements/**").hasAnyRole("ADMIN", "LECTURER")

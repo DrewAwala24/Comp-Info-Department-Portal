@@ -1,5 +1,6 @@
 package com.department.portal.controller;
 
+import com.department.portal.model.IssueType;
 import com.department.portal.model.LabVenue;
 import com.department.portal.model.Role;
 import com.department.portal.model.TicketStatus;
@@ -39,6 +40,7 @@ public class LabTicketController {
         model.addAttribute("canReport", canReport);
         model.addAttribute("tickets", ticketService.getAllTickets());
         model.addAttribute("venues", LabVenue.values());
+        model.addAttribute("issueTypes", IssueType.values());
         model.addAttribute("statuses", TicketStatus.values());
         model.addAttribute("activePage", "lab-tickets");
         return "labs/tickets";
@@ -46,6 +48,8 @@ public class LabTicketController {
 
     @PostMapping
     public String createTicket(@RequestParam("venue") String venue,
+                               @RequestParam(value = "workstationLabel", required = false) String workstationLabel,
+                               @RequestParam(value = "issueType", defaultValue = "HARDWARE") IssueType issueType,
                                @RequestParam("title") String title,
                                @RequestParam("description") String description,
                                Principal principal,
@@ -57,7 +61,7 @@ public class LabTicketController {
             throw new AccessDeniedException("Only staff or designated Class Reps can report lab issues.");
         }
 
-        ticketService.createTicket(venue, title, description, reporter);
+        ticketService.createTicket(venue, title, description, workstationLabel, issueType, reporter);
         ra.addFlashAttribute("successMsg", "Lab fault ticket logged for " + venue + ".");
         return "redirect:/labs/tickets";
     }
