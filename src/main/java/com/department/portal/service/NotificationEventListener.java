@@ -8,6 +8,7 @@ import com.department.portal.repository.NotificationRepository;
 import com.department.portal.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,10 @@ public class NotificationEventListener {
     private final UserRepository userRepository;
     private final NotificationRepository notificationRepository;
     private final EmailService emailService;
+
+    /** When set (local Gmail testing), every alert email goes to this inbox only. */
+    @Value("${app.mail.deliver-to:}")
+    private String deliverTo;
 
     public NotificationEventListener(UserRepository userRepository,
                                      NotificationRepository notificationRepository,
@@ -65,12 +70,17 @@ public class NotificationEventListener {
         String subject = "[Kitale Poly C&I] " + safeTitle;
         String emailBody = buildEmailBody(event);
 
-        for (User student : recipients) {
-            if (student.isNotifyEmail() && student.getEmail() != null && !student.getEmail().isBlank()) {
-                try {
-                    emailService.sendNotificationEmail(student.getEmail(), subject, emailBody);
-                } catch (Exception ex) {
-                    log.warn("Email dispatch failed for {}: {}", student.getEmail(), ex.getMessage());
+        if (deliverTo != null && !deliverTo.isBlank()) {
+            emailService.sendNotificationEmail(deliverTo.trim(), subject, emailBody);
+            log.info("Email for '{}' routed to configured inbox {}", safeTitle, deliverTo.trim());
+        } else {
+            for (User student : recipients) {
+                if (student.isNotifyEmail() && student.getEmail() != null && !student.getEmail().isBlank()) {
+                    try {
+                        emailService.sendNotificationEmail(student.getEmail(), subject, emailBody);
+                    } catch (Exception ex) {
+                        log.warn("Email dispatch failed for {}: {}", student.getEmail(), ex.getMessage());
+                    }
                 }
             }
         }
