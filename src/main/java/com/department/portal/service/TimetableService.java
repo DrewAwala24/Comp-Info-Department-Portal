@@ -1,7 +1,10 @@
 package com.department.portal.service;
 
+import com.department.portal.event.DepartmentNotificationEvent;
+import com.department.portal.model.NotificationCategory;
 import com.department.portal.model.Timetable;
 import com.department.portal.repository.TimetableRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,15 +17,48 @@ import java.util.Optional;
 public class TimetableService {
 
     private final TimetableRepository timetableRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public TimetableService(TimetableRepository timetableRepository) {
+    public TimetableService(TimetableRepository timetableRepository,
+                            ApplicationEventPublisher eventPublisher) {
         this.timetableRepository = timetableRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     public Timetable saveTimetable(Timetable timetable) {
+        boolean isNew = (timetable.getId() == null);
         validateNoConflicts(timetable);
-        return timetableRepository.save(timetable);
+        Timetable saved = timetableRepository.save(timetable);
+
+        if (saved.getCourse() != null) {
+            String unitLabel = saved.getUnit() != null
+                    ? saved.getUnit().getUnitCode() + " – " + saved.getUnit().getUnitName()
+                    : saved.getCourse().getCourseCode();
+            String actionLabel = isNew ? "Published" : "Updated";
+            String title = "Timetable " + actionLabel + ": " + unitLabel;
+            String message = String.format(
+                    "Session %s for %s on %s (%s–%s) at %s with %s.",
+                    actionLabel.toLowerCase(),
+                    unitLabel,
+                    saved.getDayOfWeek(),
+                    saved.getStartTime(),
+                    saved.getEndTime(),
+                    saved.getVenueHall(),
+                    saved.getLecturer() != null ? saved.getLecturer().getFullName() : "Assigned Lecturer");
+
+            eventPublisher.publishEvent(new DepartmentNotificationEvent(
+                    NotificationCategory.TIMETABLE,
+                    title,
+                    message,
+                    "/dashboard#timetable",
+                    saved.getCourse(),
+                    null,
+                    null
+            ));
+        }
+
+        return saved;
     }
 
     public void validateNoConflicts(Timetable candidate) {

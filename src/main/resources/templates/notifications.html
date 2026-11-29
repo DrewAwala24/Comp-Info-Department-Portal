@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('Notification Center')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/notifications(filter='all')}" class="btn-outline-maroon"
+                           th:classappend="${activeFilter == 'all'} ? 'active'">All</a>
+                        <a th:href="@{/notifications(filter='unread')}" class="btn-outline-maroon"
+                           th:classappend="${activeFilter == 'unread'} ? 'active'">
+                            Unread <span th:if="${unreadCount > 0}" class="badge bg-danger ms-1" th:text="${unreadCount}">0</span>
+                        </a>
+                        <a th:href="@{/notifications(filter='timetable')}" class="btn-outline-maroon"
+                           th:classappend="${activeFilter == 'timetable'} ? 'active'">Timetables</a>
+                        <a th:href="@{/notifications(filter='results')}" class="btn-outline-maroon"
+                           th:classappend="${activeFilter == 'results'} ? 'active'">Results</a>
+                        <a th:href="@{/notifications(filter='department')}" class="btn-outline-maroon"
+                           th:classappend="${activeFilter == 'department'} ? 'active'">Department Info</a>
+                    </div>
+
+                    <form th:if="${unreadCount > 0}" th:action="@{/notifications/read-all}" method="post" class="m-0">
+                        <button type="submit" class="btn btn-maroon btn-sm">
+                            <th:block th:replace="~{fragments/icons :: icon('icofont-check-circled')}" />
+                            <span class="ms-1">Mark All as Read</span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card-body p-3">
+                    <div th:if="${#lists.isEmpty(notifications)}" class="empty-state">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-notification')}" />
+                        <p class="mb-1 fw-semibold">No notifications in this view</p>
+                        <p class="small mb-0">Timetable updates, released results, and departmental messages will appear here.</p>
+                    </div>
+
+                    <div th:each="n : ${notifications}"
+                         class="p-3 mb-2 rounded border d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3"
+                         th:style="${!n.read} ? 'background:#FDF2F4; border-left:4px solid #A04856 !important;' : 'background:#FFFFFF;'">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge" th:classappend="${n.category.badgeClass}" th:text="${n.category.label}">Category</span>
+                                <span th:if="${!n.read}" class="badge bg-danger">New</span>
+                                <small class="text-secondary" th:text="${n.timeAgo}">Just now</small>
+                                <small th:if="${n.sender != null}" class="text-secondary">
+                                    · From <strong th:text="${n.sender.fullName}">Sender</strong>
+                                </small>
+                            </div>
+                            <h6 class="fw-bold mb-1" th:text="${n.title}">Title</h6>
+                            <p class="small text-secondary mb-0" th:text="${n.message}">Message content</p>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <form th:action="@{/notifications/{id}/read(id=${n.id})}" method="post" class="m-0">
+                                <button type="submit" class="btn btn-sm"
+                                        th:classappend="${!n.read} ? 'btn-maroon' : 'btn-outline-maroon'">
+                                    <span th:text="${n.actionUrl != null && !#strings.isEmpty(n.actionUrl) ? 'Open' : 'Mark as Read'}">Open</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}" />
+</body>
+</html>

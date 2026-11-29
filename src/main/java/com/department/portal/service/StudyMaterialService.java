@@ -1,7 +1,9 @@
 package com.department.portal.service;
 
+import com.department.portal.event.DepartmentNotificationEvent;
 import com.department.portal.model.*;
 import com.department.portal.repository.StudyMaterialRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +18,14 @@ public class StudyMaterialService {
 
     private final StudyMaterialRepository materialRepository;
     private final FileStorageService fileStorageService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public StudyMaterialService(StudyMaterialRepository materialRepository,
-                                FileStorageService fileStorageService) {
+                                FileStorageService fileStorageService,
+                                ApplicationEventPublisher eventPublisher) {
         this.materialRepository = materialRepository;
         this.fileStorageService = fileStorageService;
+        this.eventPublisher = eventPublisher;
     }
 
     public List<StudyMaterial> getAllMaterials() {
@@ -57,7 +62,28 @@ public class StudyMaterialService {
                 .originalFilename(file.getOriginalFilename() != null ? file.getOriginalFilename() : "document")
                 .fileSize(file.getSize())
                 .build();
-        return materialRepository.save(material);
+        StudyMaterial saved = materialRepository.save(material);
+
+        String unitSuffix = saved.getUnit() != null ? " (" + saved.getUnit().getUnitCode() + ")" : "";
+        String notifTitle = "New " + category.getDisplayName() + ": " + saved.getTitle();
+        String message = String.format(
+                "%s uploaded '%s'%s for %s.",
+                uploader != null ? uploader.getFullName() : "Staff",
+                saved.getTitle(),
+                unitSuffix,
+                course.getCourseCode());
+
+        eventPublisher.publishEvent(new DepartmentNotificationEvent(
+                NotificationCategory.ANNOUNCEMENT,
+                notifTitle,
+                message,
+                "/materials",
+                course,
+                null,
+                uploader
+        ));
+
+        return saved;
     }
 
     public Resource loadMaterialFile(StudyMaterial material) {

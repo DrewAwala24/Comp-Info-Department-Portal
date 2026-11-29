@@ -1,14 +1,21 @@
 package com.department.portal;
 
 import com.department.portal.model.*;
+import com.department.portal.repository.CourseRepository;
+import com.department.portal.repository.NotificationRepository;
 import com.department.portal.repository.TimetableRepository;
+import com.department.portal.repository.UserRepository;
+import com.department.portal.service.NotificationService;
 import com.department.portal.service.TimetableService;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,12 +35,14 @@ class DepartmentSystemApplicationTests {
         assertThat(user.getRole()).isEqualTo(Role.STUDENT);
         assertThat(user.isEnabled()).isTrue();
         assertThat(user.isClassRep()).isFalse();
+        assertThat(user.isNotifyEmail()).isTrue();
     }
 
     @Test
     void timetableService_blocksVenueDoubleBooking() {
         TimetableRepository repo = Mockito.mock(TimetableRepository.class);
-        TimetableService service = new TimetableService(repo);
+        ApplicationEventPublisher publisher = Mockito.mock(ApplicationEventPublisher.class);
+        TimetableService service = new TimetableService(repo, publisher);
 
         Course c1 = Course.builder().id(1L).courseCode("DCS241").courseName("DBMS").build();
         Course c2 = Course.builder().id(2L).courseCode("DICT241").courseName("Networking").build();
@@ -62,7 +71,8 @@ class DepartmentSystemApplicationTests {
     @Test
     void timetableService_blocksLecturerDoubleBooking() {
         TimetableRepository repo = Mockito.mock(TimetableRepository.class);
-        TimetableService service = new TimetableService(repo);
+        ApplicationEventPublisher publisher = Mockito.mock(ApplicationEventPublisher.class);
+        TimetableService service = new TimetableService(repo, publisher);
 
         Course c1 = Course.builder().id(1L).courseCode("DCS241").build();
         Course c2 = Course.builder().id(2L).courseCode("DICT241").build();
@@ -90,7 +100,8 @@ class DepartmentSystemApplicationTests {
     @Test
     void timetableService_blocksCohortDoubleBooking() {
         TimetableRepository repo = Mockito.mock(TimetableRepository.class);
-        TimetableService service = new TimetableService(repo);
+        ApplicationEventPublisher publisher = Mockito.mock(ApplicationEventPublisher.class);
+        TimetableService service = new TimetableService(repo, publisher);
 
         Course c1 = Course.builder().id(1L).courseCode("DCS241").build();
         User l1 = User.builder().id(10L).fullName("Lecturer A").build();
@@ -113,5 +124,30 @@ class DepartmentSystemApplicationTests {
         assertThatThrownBy(() -> service.validateNoConflicts(overlapping))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Cohort conflict");
+    }
+
+    @Test
+    void notificationService_preventsIdorWhenMarkingOthersNotificationRead() {
+        NotificationRepository notifRepo = Mockito.mock(NotificationRepository.class);
+        UserRepository userRepo = Mockito.mock(UserRepository.class);
+        CourseRepository courseRepo = Mockito.mock(CourseRepository.class);
+        ApplicationEventPublisher publisher = Mockito.mock(ApplicationEventPublisher.class);
+        NotificationService service = new NotificationService(notifRepo, userRepo, courseRepo, publisher);
+
+        User owner = User.builder().id(5L).username("student1").build();
+        Notification notif = Notification.builder()
+                .id(42L)
+                .recipient(owner)
+                .category(NotificationCategory.RESULTS)
+                .title("Results Released")
+                .message("Check portal")
+                .actionUrl("/practicals")
+                .build();
+
+        when(notifRepo.findById(42L)).thenReturn(Optional.of(notif));
+
+        assertThatThrownBy(() -> service.markAsReadAndGetRedirect(42L, 99L))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThat(notif.isRead()).isFalse();
     }
 }

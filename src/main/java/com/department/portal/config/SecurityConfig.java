@@ -76,9 +76,13 @@ public class SecurityConfig {
                 .requestMatchers("/practicals/tasks/**", "/practicals/submissions/*/grade").hasAnyRole("ADMIN", "LECTURER")
                 .requestMatchers("/labs/tickets/*/status").hasAnyRole("ADMIN", "LECTURER")
 
-                // Announcement publishing
+                // Announcement publishing & Direct Departmental Messaging
                 .requestMatchers(HttpMethod.POST, "/announcements/**").hasAnyRole("ADMIN", "LECTURER")
                 .requestMatchers(HttpMethod.POST, "/api/announcements/**").hasAnyRole("ADMIN", "LECTURER")
+                .requestMatchers("/messages/compose/**").hasAnyRole("ADMIN", "LECTURER")
+
+                // Notifications (authenticated users only; ownership checked in service)
+                .requestMatchers("/notifications/**").authenticated()
 
                 // Everything else requires authentication
                 .anyRequest().authenticated()

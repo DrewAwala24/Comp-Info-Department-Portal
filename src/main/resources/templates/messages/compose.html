@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Send Departmental Message')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('Send Departmental Message')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="dash-card">
+                        <div class="dash-card-header">
+                            <h3 class="dash-card-title">
+                                <th:block th:replace="~{fragments/icons :: icon('icofont-paper-plane')}" />
+                                <span class="ms-1">Compose Direct Message to Students</span>
+                            </h3>
+                        </div>
+                        <div class="card-body p-4">
+                            <form th:action="@{/messages/compose}" method="post">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small">Target Audience</label>
+                                    <select name="scope" id="scopeSelect" class="form-select" required>
+                                        <option sec:authorize="hasRole('ADMIN')" value="ALL">All Students in Department (HOD Broadcast)</option>
+                                        <option value="COHORT" selected>Specific TVET Cohort / Course</option>
+                                        <option value="STUDENT">Individual Student (by Admission Number)</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3" id="cohortGroup">
+                                    <label class="form-label fw-semibold small">Select TVET Cohort</label>
+                                    <select name="courseId" class="form-select">
+                                        <option value="">-- Choose Cohort --</option>
+                                        <option th:each="c : ${courses}" th:value="${c.id}"
+                                                th:text="${c.courseCode + ' – ' + c.courseName + (c.intakeCohort != null ? ' (' + c.intakeCohort + ')' : '')}">
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3 d-none" id="studentGroup">
+                                    <label class="form-label fw-semibold small">Student Admission Number / Username</label>
+                                    <input type="text" name="studentUsername" list="studentOptions" class="form-control"
+                                           placeholder="Search by admission number (e.g., KNP/DCS/2401)">
+                                    <datalist id="studentOptions">
+                                        <option th:each="s : ${students}" th:value="${s.username}"
+                                                th:text="${s.fullName + ' (' + s.username + ')'}"></option>
+                                    </datalist>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small">Subject / Title</label>
+                                    <input type="text" name="title" maxlength="150" class="form-control" required
+                                           placeholder="e.g., Lab Assessment Rescheduled">
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold small">Message</label>
+                                    <textarea name="message" rows="5" class="form-control" required
+                                              placeholder="Write your message here. Students will receive an in-app bell alert and an email (if enabled)."></textarea>
+                                </div>
+
+                                <button type="submit" class="btn btn-maroon">
+                                    <th:block th:replace="~{fragments/icons :: icon('icofont-paper-plane')}" />
+                                    <span class="ms-1">Send Message</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}" />
+<script>
+    (function () {
+        const scope = document.getElementById('scopeSelect');
+        const cohortGroup = document.getElementById('cohortGroup');
+        const studentGroup = document.getElementById('studentGroup');
+        function toggleFields() {
+            const v = scope.value;
+            cohortGroup.classList.toggle('d-none', v !== 'COHORT');
+            studentGroup.classList.toggle('d-none', v !== 'STUDENT');
+        }
+        scope.addEventListener('change', toggleFields);
+        toggleFields();
+    })();
+</script>
+</body>
+</html>

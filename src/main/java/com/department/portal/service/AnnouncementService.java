@@ -1,11 +1,12 @@
 package com.department.portal.service;
 
+import com.department.portal.event.DepartmentNotificationEvent;
 import com.department.portal.model.Announcement;
-import com.department.portal.model.User;
+import com.department.portal.model.NotificationCategory;
 import com.department.portal.repository.AnnouncementRepository;
-import com.department.portal.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,15 +20,12 @@ public class AnnouncementService {
     private static final Logger log = LoggerFactory.getLogger(AnnouncementService.class);
 
     private final AnnouncementRepository announcementRepository;
-    private final UserRepository userRepository;
-    private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AnnouncementService(AnnouncementRepository announcementRepository,
-                               UserRepository userRepository,
-                               EmailService emailService) {
+                               ApplicationEventPublisher eventPublisher) {
         this.announcementRepository = announcementRepository;
-        this.userRepository = userRepository;
-        this.emailService = emailService;
+        this.eventPublisher = eventPublisher;
     }
 
     public List<Announcement> getAllAnnouncements() {
@@ -45,21 +43,17 @@ public class AnnouncementService {
         }
         Announcement saved = announcementRepository.save(announcement);
 
-        // Determine recipients
-        List<User> recipients = (saved.getTargetCourse() != null)
-                ? userRepository.findByCourseId(saved.getTargetCourse().getId())
-                : userRepository.findAll();
+        eventPublisher.publishEvent(new DepartmentNotificationEvent(
+                NotificationCategory.ANNOUNCEMENT,
+                "Announcement: " + saved.getTitle(),
+                saved.getContent(),
+                "/announcements",
+                saved.getTargetCourse(),
+                null,
+                saved.getAuthor()
+        ));
 
-        String emailSubject = "📢 Department Announcement: " + saved.getTitle();
-
-        // Fire-and-forget email dispatch (async)
-        for (User user : recipients) {
-            if (user.getEmail() != null && !user.getEmail().isBlank()) {
-                emailService.sendNotificationEmail(user.getEmail(), emailSubject, saved.getContent());
-            }
-        }
-
-        log.info("Announcement '{}' created; {} notification(s) dispatched.", saved.getTitle(), recipients.size());
+        log.info("Announcement '{}' created and notification event published.", saved.getTitle());
         return saved;
     }
 

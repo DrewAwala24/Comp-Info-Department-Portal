@@ -1,8 +1,10 @@
 package com.department.portal.service;
 
+import com.department.portal.event.DepartmentNotificationEvent;
 import com.department.portal.model.*;
 import com.department.portal.repository.PracticalSubmissionRepository;
 import com.department.portal.repository.PracticalTaskRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,13 +25,16 @@ public class PracticalService {
     private final PracticalTaskRepository taskRepository;
     private final PracticalSubmissionRepository submissionRepository;
     private final FileStorageService fileStorageService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PracticalService(PracticalTaskRepository taskRepository,
                             PracticalSubmissionRepository submissionRepository,
-                            FileStorageService fileStorageService) {
+                            FileStorageService fileStorageService,
+                            ApplicationEventPublisher eventPublisher) {
         this.taskRepository = taskRepository;
         this.submissionRepository = submissionRepository;
         this.fileStorageService = fileStorageService;
+        this.eventPublisher = eventPublisher;
     }
 
     public List<PracticalTask> getAllTasks() {
@@ -119,6 +124,25 @@ public class PracticalService {
         sub.setLecturerRemarks(remarks);
         sub.setGradedAt(LocalDateTime.now());
         submissionRepository.save(sub);
+
+        if (status != CompetencyStatus.PENDING && sub.getStudent() != null && sub.getTask() != null) {
+            String unitCode = sub.getTask().getUnit() != null ? sub.getTask().getUnit().getUnitCode() : "Unit";
+            String title = "Results Released: " + sub.getTask().getTitle();
+            // Do NOT expose raw grade/competency status in the email/notification body
+            String message = String.format(
+                    "Your practical assessment results for '%s' (%s) have been released. Log in to the portal to view your competency status and lecturer remarks.",
+                    sub.getTask().getTitle(), unitCode);
+
+            eventPublisher.publishEvent(new DepartmentNotificationEvent(
+                    NotificationCategory.RESULTS,
+                    title,
+                    message,
+                    "/practicals",
+                    null,
+                    sub.getStudent(),
+                    sub.getTask().getUnit() != null ? sub.getTask().getUnit().getLecturer() : null
+            ));
+        }
     }
 
     public Resource loadSubmissionFile(PracticalSubmission submission) {

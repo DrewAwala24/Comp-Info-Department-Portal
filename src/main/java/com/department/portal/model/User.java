@@ -47,6 +47,9 @@ public class User {
     @Column(name = "is_class_rep", nullable = false)
     private boolean classRep = false;
 
+    @Column(name = "notify_email", nullable = false)
+    private boolean notifyEmail = true;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
@@ -98,6 +101,9 @@ public class User {
 
     public boolean isClassRep() { return classRep; }
     public void setClassRep(boolean classRep) { this.classRep = classRep; }
+
+    public boolean isNotifyEmail() { return notifyEmail; }
+    public void setNotifyEmail(boolean notifyEmail) { this.notifyEmail = notifyEmail; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

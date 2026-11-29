@@ -111,7 +111,7 @@ public class UserService {
     }
 
     @Transactional
-    public void updateProfile(String username, String newEmail, String currentPassword, String newPassword) {
+    public void updateProfile(String username, String newEmail, String currentPassword, String newPassword, boolean notifyEmail) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
 
@@ -121,6 +121,8 @@ public class UserService {
             }
             user.setEmail(newEmail.trim());
         }
+
+        user.setNotifyEmail(notifyEmail);
 
         if (newPassword != null && !newPassword.isBlank()) {
             if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {

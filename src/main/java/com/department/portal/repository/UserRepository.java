@@ -21,6 +21,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     // Fetch all students enrolled in a specific class/course for automated email alerts
     List<User> findByCourseId(Long courseId);
 
+    List<User> findByRoleAndEnabledTrue(Role role);
+
+    List<User> findByCourseIdAndRoleAndEnabledTrue(Long courseId, Role role);
+
     List<User> findAllByOrderByFullNameAsc();
 
     @Query("SELECT u FROM User u WHERE " +

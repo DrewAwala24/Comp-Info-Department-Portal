@@ -35,10 +35,11 @@ public class ProfileController {
     public String updateProfile(@RequestParam("email") String email,
                                 @RequestParam(value = "currentPassword", required = false) String currentPassword,
                                 @RequestParam(value = "newPassword", required = false) String newPassword,
+                                @RequestParam(value = "notifyEmail", defaultValue = "false") boolean notifyEmail,
                                 Principal principal,
                                 RedirectAttributes ra) {
         try {
-            userService.updateProfile(principal.getName(), email, currentPassword, newPassword);
+            userService.updateProfile(principal.getName(), email, currentPassword, newPassword, notifyEmail);
             ra.addFlashAttribute("successMsg", "Profile updated successfully.");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("errorMsg", e.getMessage());

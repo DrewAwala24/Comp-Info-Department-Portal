@@ -52,6 +52,16 @@
                                     <label class="form-label fw-semibold small">Email Address</label>
                                     <input type="email" name="email" class="form-control" th:value="${currentUser.email}" required>
                                 </div>
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="notifyEmailSwitch"
+                                           name="notifyEmail" value="true" th:checked="${currentUser.notifyEmail}">
+                                    <label class="form-check-label small fw-semibold" for="notifyEmailSwitch">
+                                        Send me email alerts for timetables, results, and departmental messages
+                                    </label>
+                                    <div class="form-text" style="font-size:.75rem;">
+                                        In-app bell notifications remain active even if email alerts are turned off.
+                                    </div>
+                                </div>
                                 <hr class="my-3">
                                 <p class="text-secondary small mb-2">Leave password fields blank if you only want to update your email.</p>
                                 <div class="mb-3">
