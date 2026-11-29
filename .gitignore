@@ -37,3 +37,7 @@ build/
 .idea/
 *.iml
 out/
+
+uploads/
+application-local.properties
+**/application-local.properties

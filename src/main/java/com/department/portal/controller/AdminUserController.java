@@ -24,7 +24,12 @@ public class AdminUserController {
 
     @GetMapping
     public String listUsers(@RequestParam(value = "q", required = false) String query,
-                            Model model) {
+                            Model model, java.security.Principal principal) {
+        if (principal != null) {
+            userService.getUserByUsername(principal.getName())
+                    .ifPresent(u -> model.addAttribute("currentUser", u));
+        }
+        model.addAttribute("activePage", "users");
         model.addAttribute("users", userService.searchUsers(query));
         model.addAttribute("query", query);
         model.addAttribute("roles", Role.values());
@@ -54,6 +59,13 @@ public class AdminUserController {
     public String toggleAccount(@PathVariable Long id, RedirectAttributes ra) {
         userService.toggleEnabled(id);
         ra.addFlashAttribute("successMsg", "Account status toggled.");
+        return "redirect:/admin/users";
+    }
+
+    @PostMapping("/{id}/class-rep")
+    public String toggleClassRep(@PathVariable Long id, RedirectAttributes ra) {
+        userService.toggleClassRep(id);
+        ra.addFlashAttribute("successMsg", "Class Representative status updated.");
         return "redirect:/admin/users";
     }
 }

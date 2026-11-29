@@ -23,8 +23,8 @@ public class AnnouncementController {
     private final UserService userService;
 
     public AnnouncementController(AnnouncementService announcementService,
-                                   CourseService courseService,
-                                   UserService userService) {
+                                  CourseService courseService,
+                                  UserService userService) {
         this.announcementService = announcementService;
         this.courseService = courseService;
         this.userService = userService;
@@ -32,7 +32,12 @@ public class AnnouncementController {
 
     /** Render the full announcements bulletin page */
     @GetMapping("/announcements")
-    public String showAnnouncementsPage(Model model) {
+    public String showAnnouncementsPage(Model model, Principal principal) {
+        if (principal != null) {
+            userService.getUserByUsername(principal.getName())
+                    .ifPresent(u -> model.addAttribute("currentUser", u));
+        }
+        model.addAttribute("activePage", "announcements");
         model.addAttribute("announcements", announcementService.getAllAnnouncements());
         model.addAttribute("courses", courseService.getAllCourses());
         model.addAttribute("newAnnouncement", new Announcement());

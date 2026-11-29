@@ -101,4 +101,37 @@ public class UserService {
             userRepository.save(u);
         });
     }
+
+    @Transactional
+    public void toggleClassRep(Long id) {
+        userRepository.findById(id).ifPresent(u -> {
+            u.setClassRep(!u.isClassRep());
+            userRepository.save(u);
+        });
+    }
+
+    @Transactional
+    public void updateProfile(String username, String newEmail, String currentPassword, String newPassword) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found."));
+
+        if (newEmail != null && !newEmail.isBlank() && !newEmail.equalsIgnoreCase(user.getEmail())) {
+            if (userRepository.existsByEmail(newEmail.trim())) {
+                throw new IllegalArgumentException("Email '" + newEmail + "' is already in use.");
+            }
+            user.setEmail(newEmail.trim());
+        }
+
+        if (newPassword != null && !newPassword.isBlank()) {
+            if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+                throw new IllegalArgumentException("Current password is incorrect.");
+            }
+            if (newPassword.length() < 6) {
+                throw new IllegalArgumentException("New password must be at least 6 characters.");
+            }
+            user.setPassword(passwordEncoder.encode(newPassword));
+        }
+
+        userRepository.save(user);
+    }
 }

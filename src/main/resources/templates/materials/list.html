@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Study Materials & Past Papers')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('Study Materials & KNEC/CDACC Past Papers')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Upload Form (Staff only) -->
+            <div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-upload-alt')}" />
+                        <span class="ms-1">Upload Lecture Notes, Lab Manual or Past Paper</span>
+                    </h3>
+                    <span class="text-secondary small">Max 20 MB · .pdf, .docx, .pptx, .zip</span>
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/materials/upload}" method="post" enctype="multipart/form-data">
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold small">Document Title</label>
+                                <input type="text" name="title" class="form-control" placeholder="e.g. KNEC Nov 2024 DBMS Past Paper" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small">Category</label>
+                                <select name="category" class="form-select" required>
+                                    <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.displayName}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Target Program</label>
+                                <select name="courseId" class="form-select" required>
+                                    <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.courseCode + ' – ' + c.courseName}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Unit (Optional)</label>
+                                <select name="unitId" class="form-select">
+                                    <option value="">— General Program Resource —</option>
+                                    <option th:each="u : ${units}" th:value="${u.id}" th:text="${u.unitCode + ' – ' + u.unitName}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold small">File (.pdf, .docx, .pptx, .zip)</label>
+                                <input type="file" name="file" class="form-control" accept=".pdf,.docx,.pptx,.zip" required>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button type="submit" class="btn btn-maroon w-100">
+                                    <th:block th:replace="~{fragments/icons :: icon('icofont-upload-alt')}" />
+                                    <span class="ms-1">Upload</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Repository List -->
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-file-pdf')}" />
+                        <span class="ms-1">Available Resources</span>
+                    </h3>
+                    <form method="get" th:action="@{/materials}" class="d-flex gap-2">
+                        <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">All Categories</option>
+                            <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.displayName}" th:selected="${selectedCategory == cat}"></option>
+                        </select>
+                    </form>
+                </div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(materials)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr><th>Title</th><th>Category</th><th>Program / Unit</th><th>Size</th><th>Uploaded</th><th class="text-end">Actions</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${materials}">
+                            <td>
+                                <div class="fw-semibold" th:text="${m.title}">Title</div>
+                                <small class="text-secondary" th:text="${m.originalFilename}">file.pdf</small>
+                            </td>
+                            <td><span class="badge bg-light text-primary border" th:text="${m.category.displayName}">Notes</span></td>
+                            <td>
+                                <span class="badge-code" th:text="${m.course.courseCode}">DCS241</span>
+                                <small class="text-secondary ms-1" th:if="${m.unit != null}" th:text="${m.unit.unitCode}"></small>
+                            </td>
+                            <td class="small" th:text="${m.formattedSize}">120 KB</td>
+                            <td class="small text-secondary" th:text="${#temporals.format(m.uploadedAt,'dd MMM yyyy')}">27 Nov 2026</td>
+                            <td class="text-end">
+                                <a th:href="@{'/materials/' + ${m.id} + '/download'}" class="btn btn-sm btn-maroon me-1">
+                                    <th:block th:replace="~{fragments/icons :: icon('icofont-download')}" /> Download
+                                </a>
+                                <form sec:authorize="hasAnyRole('ADMIN','LECTURER')"
+                                      th:action="@{'/materials/' + ${m.id} + '/delete'}" method="post" class="d-inline"
+                                      data-confirm="Delete this study material permanently?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <th:block th:replace="~{fragments/icons :: icon('icofont-trash')}" />
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${#lists.isEmpty(materials)}" class="empty-state">
+                    <th:block th:replace="~{fragments/icons :: icon('icofont-file-pdf')}" />
+                    <div>No study materials available for your selection yet.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}" />
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('CDACC Practicals (PoE)')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('CDACC Portfolio of Evidence (PoE)')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Create Practical Task (Staff only) -->
+            <div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-plus-circle')}" />
+                        <span class="ms-1">Create Practical PoE Task</span>
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/practicals/tasks}" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold small">Task Title</label>
+                                <input type="text" name="title" class="form-control" placeholder="e.g. Lab 3: SQL Normalization & Triggers" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Unit / Module</label>
+                                <select name="unitId" class="form-select" required>
+                                    <option th:each="u : ${units}" th:value="${u.id}"
+                                            th:text="${u.unitCode + ' – ' + u.unitName + ' (' + u.course.courseCode + ')'}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small">Due Date</label>
+                                <input type="date" name="dueDate" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Instructions</label>
+                                <textarea name="description" class="form-control" rows="2" placeholder="Describe practical deliverables (.pdf, .docx, .zip)…"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-maroon">
+                                    <th:block th:replace="~{fragments/icons :: icon('icofont-save')}" />
+                                    <span class="ms-1">Publish Practical Task</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Practical Tasks List -->
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-award')}" />
+                        <span class="ms-1">Practical Assessment Tasks</span>
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <div th:if="${#lists.isEmpty(tasks)}" class="empty-state">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-award')}" />
+                        <div>No practical PoE tasks published yet.</div>
+                    </div>
+
+                    <div th:each="t : ${tasks}" class="border rounded p-3 mb-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <span class="badge-code me-2" th:text="${t.unit.unitCode}">DCS 2401</span>
+                                <span class="fw-bold" th:text="${t.title}">Task Title</span>
+                                <div class="text-secondary small mt-1" th:text="${t.description}">Description</div>
+                                <div class="text-secondary mt-1" style="font-size:.76rem;">
+                                    <span th:text="${t.unit.course.courseCode}">DCS241</span>
+                                    <span th:if="${t.dueDate != null}" th:text="' · Due: ' + ${t.dueDate}"></span>
+                                </div>
+                            </div>
+
+                            <!-- Staff Actions -->
+                            <div sec:authorize="hasAnyRole('ADMIN','LECTURER')" class="d-flex gap-2">
+                                <a th:href="@{'/practicals?taskId=' + ${t.id}}" class="btn btn-sm btn-outline-maroon">
+                                    Review Submissions
+                                </a>
+                                <form th:action="@{'/practicals/tasks/' + ${t.id} + '/delete'}" method="post" class="d-inline"
+                                      data-confirm="Delete this practical task and all student submissions?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <th:block th:replace="~{fragments/icons :: icon('icofont-trash')}" />
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Student Evidence Upload + Status -->
+                        <div sec:authorize="hasRole('STUDENT')" class="mt-3 pt-3 border-top">
+                            <div th:with="sub=${submissionMap != null ? submissionMap.get(t.id) : null}">
+                                <div th:if="${sub != null}" class="mb-2 d-flex align-items-center flex-wrap gap-2">
+                                    <span class="badge"
+                                          th:classappend="${sub.competencyStatus.name() == 'COMPETENT'} ? 'bg-success' : (${sub.competencyStatus.name() == 'NOT_YET_COMPETENT'} ? 'bg-danger' : 'bg-warning text-dark')"
+                                          th:text="${sub.competencyStatus.displayName}">PENDING</span>
+                                    <a th:href="@{'/practicals/submissions/' + ${sub.id} + '/download'}" class="small fw-semibold text-decoration-none">
+                                        <th:block th:replace="~{fragments/icons :: icon('icofont-download')}" />
+                                        <span th:text="${sub.originalFilename + ' (' + sub.formattedSize + ')'}">file.zip</span>
+                                    </a>
+                                    <span th:if="${sub.lecturerRemarks != null and !#strings.isEmpty(sub.lecturerRemarks)}"
+                                          class="small text-secondary" th:text="'· Remarks: ' + ${sub.lecturerRemarks}"></span>
+                                </div>
+
+                                <form th:action="@{'/practicals/tasks/' + ${t.id} + '/submit'}" method="post" enctype="multipart/form-data"
+                                      class="d-flex gap-2 flex-wrap align-items-center">
+                                    <input type="file" name="file" class="form-control form-control-sm" style="max-width:300px;"
+                                           accept=".pdf,.docx,.pptx,.zip" required>
+                                    <button type="submit" class="btn btn-maroon btn-sm">
+                                        <th:block th:replace="~{fragments/icons :: icon('icofont-upload-alt')}" />
+                                        <span class="ms-1" th:text="${sub != null ? 'Resubmit Evidence' : 'Upload Evidence'}">Upload</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lecturer Grading Panel (when a task is selected) -->
+            <div sec:authorize="hasAnyRole('ADMIN','LECTURER')" th:if="${selectedTask != null}" class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title" th:text="'Submissions for: ' + ${selectedTask.title}">Submissions</h3>
+                </div>
+                <div class="table-responsive" th:if="${submissions != null and !#lists.isEmpty(submissions)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr><th>Student</th><th>Evidence File</th><th>Status</th><th>Grade &amp; Remarks</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${submissions}">
+                            <td>
+                                <div class="fw-semibold" th:text="${s.student.fullName}">Student</div>
+                                <small class="text-secondary" th:text="${s.student.username}">Adm No</small>
+                            </td>
+                            <td>
+                                <a th:href="@{'/practicals/submissions/' + ${s.id} + '/download'}" class="btn btn-sm btn-outline-maroon">
+                                    <th:block th:replace="~{fragments/icons :: icon('icofont-download')}" />
+                                    <span th:text="${s.originalFilename}">file</span>
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${s.competencyStatus.name() == 'COMPETENT'} ? 'bg-success' : (${s.competencyStatus.name() == 'NOT_YET_COMPETENT'} ? 'bg-danger' : 'bg-warning text-dark')"
+                                      th:text="${s.competencyStatus.displayName}">PENDING</span>
+                            </td>
+                            <td>
+                                <form th:action="@{'/practicals/submissions/' + ${s.id} + '/grade'}" method="post" class="d-flex gap-2 flex-wrap">
+                                    <input type="hidden" name="taskId" th:value="${selectedTask.id}">
+                                    <select name="status" class="form-select form-select-sm" style="width:auto;">
+                                        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.displayName}"
+                                                th:selected="${s.competencyStatus == st}"></option>
+                                    </select>
+                                    <input type="text" name="remarks" class="form-control form-control-sm" style="max-width:220px;"
+                                           th:value="${s.lecturerRemarks}" placeholder="Lecturer remarks…">
+                                    <button type="submit" class="btn btn-sm btn-maroon">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${submissions == null or #lists.isEmpty(submissions)}" class="empty-state">
+                    <div>No student submissions for this task yet.</div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}" />
+</body>
+</html>

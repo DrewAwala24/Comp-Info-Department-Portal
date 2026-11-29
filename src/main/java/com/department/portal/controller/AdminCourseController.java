@@ -34,7 +34,12 @@ public class AdminCourseController {
 
     @GetMapping("/courses")
     public String listCourses(@RequestParam(value = "level", required = false) TvetLevel level,
-                              Model model) {
+                              Model model, java.security.Principal principal) {
+        if (principal != null) {
+            userService.getUserByUsername(principal.getName())
+                    .ifPresent(u -> model.addAttribute("currentUser", u));
+        }
+        model.addAttribute("activePage", "courses");
         model.addAttribute("courses", level != null
                 ? courseService.getCoursesByTvetLevel(level)
                 : courseService.getAllCourses());
@@ -80,7 +85,12 @@ public class AdminCourseController {
 
     @GetMapping("/units")
     public String listUnits(@RequestParam(value = "courseId", required = false) Long courseId,
-                            Model model) {
+                            Model model, java.security.Principal principal) {
+        if (principal != null) {
+            userService.getUserByUsername(principal.getName())
+                    .ifPresent(u -> model.addAttribute("currentUser", u));
+        }
+        model.addAttribute("activePage", "units");
         model.addAttribute("units", courseId != null
                 ? unitService.getUnitsByCourse(courseId)
                 : unitService.getAllUnits());

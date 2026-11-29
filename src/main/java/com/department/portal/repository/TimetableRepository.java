@@ -12,4 +12,8 @@ public interface TimetableRepository extends JpaRepository<Timetable, Long> {
     List<Timetable> findByLecturerId(Long lecturerId);
     List<Timetable> findByCourseId(Long courseId);
     List<Timetable> findByDayOfWeek(DayOfWeek dayOfWeek);
+    List<Timetable> findAllByOrderByDayOfWeekAscStartTimeAsc();
+    List<Timetable> findByCourseIdOrderByDayOfWeekAscStartTimeAsc(Long courseId);
+    List<Timetable> findByLecturerIdOrderByDayOfWeekAscStartTimeAsc(Long lecturerId);
+    List<Timetable> findByDayOfWeekOrderByStartTimeAsc(DayOfWeek dayOfWeek);
 }

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Lab Issue Tracker')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('Computer Lab Issue & Readiness Tracker')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Log Fault Ticket (Staff + Class Reps) -->
+            <div th:if="${canReport}" class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-plus-circle')}" />
+                        <span class="ms-1">Report Computer Lab Issue</span>
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/labs/tickets}" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Lab Venue</label>
+                                <select name="venue" class="form-select" required>
+                                    <option th:each="v : ${venues}" th:value="${v.label}" th:text="${v.label}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label fw-semibold small">Issue Summary</label>
+                                <input type="text" name="title" class="form-control" placeholder="e.g. PC-14 missing Packet Tracer / Projector HDMI faulty" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Details</label>
+                                <textarea name="description" class="form-control" rows="2" placeholder="Describe the hardware/software/network issue…" required></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-maroon">
+                                    <th:block th:replace="~{fragments/icons :: icon('icofont-paper-plane')}" />
+                                    <span class="ms-1">Submit Fault Ticket</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tickets Table -->
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-computer')}" />
+                        <span class="ms-1">Lab Fault Tickets</span>
+                    </h3>
+                </div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(tickets)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr><th>Venue</th><th>Issue</th><th>Reported By</th><th>Status</th><th sec:authorize="hasAnyRole('ADMIN','LECTURER')">Update Status</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="tk : ${tickets}">
+                            <td><span class="badge-code" th:text="${tk.venue}">Software Lab 1</span></td>
+                            <td>
+                                <div class="fw-semibold" th:text="${tk.title}">Title</div>
+                                <small class="text-secondary" th:text="${tk.description}">Desc</small>
+                                <div th:if="${tk.resolutionNotes != null and !#strings.isEmpty(tk.resolutionNotes)}"
+                                     class="small text-success mt-1" th:text="'Resolution: ' + ${tk.resolutionNotes}"></div>
+                            </td>
+                            <td class="small">
+                                <div th:text="${tk.reportedBy.fullName}">User</div>
+                                <span class="text-secondary" th:text="${#temporals.format(tk.createdAt,'dd MMM HH:mm')}">Date</span>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${tk.status.name() == 'RESOLVED'} ? 'bg-success' : (${tk.status.name() == 'IN_PROGRESS'} ? 'bg-info text-dark' : 'bg-danger')"
+                                      th:text="${tk.status.displayName}">OPEN</span>
+                            </td>
+                            <td sec:authorize="hasAnyRole('ADMIN','LECTURER')">
+                                <form th:action="@{'/labs/tickets/' + ${tk.id} + '/status'}" method="post" class="d-flex gap-1 flex-wrap">
+                                    <select name="status" class="form-select form-select-sm" style="width:auto;">
+                                        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.displayName}"
+                                                th:selected="${tk.status == st}"></option>
+                                    </select>
+                                    <input type="text" name="resolutionNotes" class="form-control form-control-sm" style="max-width:170px;"
+                                           th:value="${tk.resolutionNotes}" placeholder="Notes…">
+                                    <button type="submit" class="btn btn-sm btn-maroon">Update</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${#lists.isEmpty(tickets)}" class="empty-state">
+                    <th:block th:replace="~{fragments/icons :: icon('icofont-check-circled')}" />
+                    <div>All computer labs are operating normally—no fault tickets logged.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}" />
+</body>
+</html>

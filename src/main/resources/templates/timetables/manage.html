@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Timetable Manager')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="app-main">
+        <th:block th:replace="~{fragments/layout :: topbar('Computer Lab & Timetable Scheduling')}" />
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Schedule Session Form -->
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-plus-circle')}" />
+                        <span class="ms-1">Schedule Class / Lab Session</span>
+                    </h3>
+                    <span class="text-secondary small">Automatic conflict detection for venue, lecturer &amp; cohort</span>
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/timetables/manage}" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Program / Cohort</label>
+                                <select name="courseId" class="form-select" required>
+                                    <option value="" disabled selected>— Select Program —</option>
+                                    <option th:each="c : ${courses}" th:value="${c.id}"
+                                            th:text="${c.courseCode + ' – ' + c.courseName}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Unit / Module (Optional)</label>
+                                <select name="unitId" class="form-select">
+                                    <option value="">— General / Unspecified —</option>
+                                    <option th:each="u : ${units}" th:value="${u.id}"
+                                            th:text="${u.unitCode + ' – ' + u.unitName}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Lecturer</label>
+                                <select name="lecturerId" class="form-select" required>
+                                    <option value="" disabled selected>— Select Lecturer —</option>
+                                    <option th:each="l : ${lecturers}" th:value="${l.id}" th:text="${l.fullName}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small">Day of Week</label>
+                                <select name="dayOfWeek" class="form-select" required>
+                                    <option th:each="d : ${days}" th:value="${d}" th:text="${d.name()}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold small">Start Time</label>
+                                <input type="time" name="startTime" class="form-control" value="08:00" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold small">End Time</label>
+                                <input type="time" name="endTime" class="form-control" value="10:00" required>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold small">Venue / Computer Lab</label>
+                                <select name="venueHall" class="form-select" required>
+                                    <option th:each="v : ${venues}" th:value="${v.label}" th:text="${v.label}"></option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-maroon">
+                                    <th:block th:replace="~{fragments/icons :: icon('icofont-save')}" />
+                                    <span class="ms-1">Schedule Session</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Scheduled Sessions Table -->
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3 class="dash-card-title">
+                        <th:block th:replace="~{fragments/icons :: icon('icofont-ui-calendar')}" />
+                        <span class="ms-1">All Scheduled Sessions</span>
+                    </h3>
+                </div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(timetables)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr><th>Day</th><th>Time</th><th>Venue / Lab</th><th>Program</th><th>Unit</th><th>Lecturer</th><th class="text-end">Action</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t : ${timetables}">
+                            <td class="fw-semibold" th:text="${t.dayOfWeek}">MONDAY</td>
+                            <td th:text="${#temporals.format(t.startTime,'HH:mm') + ' – ' + #temporals.format(t.endTime,'HH:mm')}">08:00–10:00</td>
+                            <td class="fw-semibold" th:text="${t.venueHall}">Software Lab 1</td>
+                            <td><span class="badge-code" th:text="${t.course.courseCode}">DCS241</span></td>
+                            <td th:text="${t.unit != null ? t.unit.unitCode + ' – ' + t.unit.unitName : '—'}">—</td>
+                            <td th:text="${t.lecturer.fullName}">Lecturer</td>
+                            <td class="text-end">
+                                <form th:action="@{'/timetables/manage/' + ${t.id} + '/delete'}" method="post" class="d-inline"
+                                      data-confirm="Remove this timetable session?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <th:block th:replace="~{fragments/icons :: icon('icofont-trash')}" />
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${#lists.isEmpty(timetables)}" class="empty-state">
+                    <th:block th:replace="~{fragments/icons :: icon('icofont-ui-calendar')}" />
+                    <div>No timetable sessions scheduled yet.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}" />
+</body>
+</html>
